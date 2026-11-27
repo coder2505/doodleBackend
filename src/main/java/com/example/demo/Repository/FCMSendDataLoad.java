@@ -7,6 +7,7 @@ import com.example.demo.Services.FCMTokenService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Repository;
+import org.springframework.web.reactive.function.client.WebClientResponseException;
 
 import java.io.IOException;
 import java.util.List;
@@ -45,10 +46,20 @@ public class FCMSendDataLoad {
                             ).build()
             ).build();
 
-            webClient.webClient().post().uri("/")
-                    .header("Authorization", "Bearer " + fcmToken)
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .bodyValue(body).retrieve().toBodilessEntity().block();
+            try {
+                webClient.webClient().post()
+                        .uri("/messages:send")
+                        .header("Authorization", "Bearer " + fcmToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .bodyValue(body)
+                        .retrieve()
+                        .toBodilessEntity()
+                        .block();
+            } catch (WebClientResponseException e) {
+                System.err.println("FCM Status: " + e.getStatusCode());
+                System.err.println("FCM Response Body: " + e.getResponseBodyAsString());
+                throw e;
+            }
 
         }
 

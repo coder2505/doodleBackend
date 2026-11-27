@@ -77,11 +77,11 @@ public class UpdateWidgetController {
 
         Long room_code = room.getFirst().getRoom().getRoom_id();
 
-        int room_textid =
-                    roomRepository.findById(room_code).get().getText().getTextid();
 
+        Text roomText =
+                    roomRepository.findById(room_code).get().getText();
 
-        if(room_textid <=0){
+        if(roomText == null){
 
             // room has no textID
             Text text = textRepository.save(Text.builder().text(payload)
@@ -90,10 +90,15 @@ public class UpdateWidgetController {
             roomRepository.updateResource(text.getTextid(),
                     room.getFirst().getRoom().getRoom_id());
 
+            textRepository.updateResource(payload, color, font, text.getTextid());
+
+        } else{
+
+            textRepository.updateResource(payload, color, font, roomText.getTextid());
+
         }
 
 
-        textRepository.updateResource(payload, color, font, room_textid);
 
 
         List<UserRoom> membersOfRoom = userRoomRepository.findMembersOfRoom(room_code);
