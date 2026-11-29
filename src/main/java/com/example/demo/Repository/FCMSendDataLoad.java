@@ -11,6 +11,7 @@ import org.springframework.web.reactive.function.client.WebClientResponseExcepti
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Map;
 
 @Slf4j
 @Repository
@@ -25,28 +26,21 @@ public class FCMSendDataLoad {
     }
 
     public void SendNotif(List<UserRoom> membersOfRoom, String userName,
-                          String payload) throws IOException {
+                          Map<String, String> payload) throws IOException {
 
         String fcmToken = fcmTokenService.getAccessToken();
 
         for (UserRoom r : membersOfRoom) {
 
-            FirebaseFCMBody body = FirebaseFCMBody.builder().message(
-                    FirebaseFCMBody.Message.builder().token(r.getUser()
-                                    .getFcm_token())
-//                            .notification(
-//                                    FirebaseFCMBody.Message.Notification.builder()
-//                                            .title(userName + "sent a message")
-//                                            .build()
-//
-//                            )
-                            .data(
-                                    FirebaseFCMBody.Message._Data.builder()
-                                            .text(payload).build()
-                            ).build()
-            ).build();
+            FirebaseFCMBody body =
+                    FirebaseFCMBody.builder().message(
+                            FirebaseFCMBody.Message.builder().token(r.getUser()
+                                            .getFcm_token()).
+                                    data(payload).build()
+                    ).build();
 
             try {
+
                 webClient.webClient().post()
                         .uri("/messages:send")
                         .header("Authorization", "Bearer " + fcmToken)
@@ -55,9 +49,11 @@ public class FCMSendDataLoad {
                         .retrieve()
                         .toBodilessEntity()
                         .block();
+
             } catch (WebClientResponseException e) {
                 System.err.println("FCM Status: " + e.getStatusCode());
-                System.err.println("FCM Response Body: " + e.getResponseBodyAsString());
+                System.err.println(
+                        "FCM Response Body: " + e.getResponseBodyAsString());
                 throw e;
             }
 

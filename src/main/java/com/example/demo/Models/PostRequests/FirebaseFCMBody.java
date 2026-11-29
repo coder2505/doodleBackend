@@ -3,19 +3,18 @@ package com.example.demo.Models.PostRequests;
 import lombok.Builder;
 import lombok.Data;
 
-//    {
-//        "message":{
-//        "token":"bk3RNwTe3H0:CI2k_HHwgIpoDKCIZvvDMExUdFQ3P1...",
-//        "notification":{
-//            "body":"This is an FCM notification message!",
-//            "title":"FCM Message"
-//          }
-        //"data": {
-        //        "text": "12345",
-        //        }
-//       }
-//    }
+import java.util.Map;
 
+//{
+//        "message": {
+//        "token": "bk3RNwTe3H0...",
+//        "data": {
+//        "text": "...",
+//        "color": "...",
+//        "font": "..."
+//        }
+//      }
+//   }
 
 @Data
 @Builder
@@ -28,9 +27,10 @@ public class FirebaseFCMBody {
     public static class Message{
 
         String token;
+        Map<String, String> data;
 
 //        private Notification notification;
-        private _Data data;
+//        private _Data data;
 
 //        @Builder
 //        @Data
@@ -41,13 +41,13 @@ public class FirebaseFCMBody {
 //
 //        }
 
-        @Builder
-        @Data
-        public static class _Data{
-
-            String text;
-
-        }
+//        @Builder
+//        @Data
+//        public static class _Data{
+//
+//            Map<String, String> payload;
+//
+//        }
 
     }
 

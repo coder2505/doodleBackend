@@ -11,9 +11,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
+import java.util.*;
 
 
 @Slf4j
@@ -64,7 +62,7 @@ public class UpdateWidgetController {
     public void updateText(@RequestBody UpdateText updateText,
                            @RequestAttribute("user_id") String userId) throws IOException {
 
-        String payload = updateText.getPayload();
+        String textPayload = updateText.getPayload();
         String color = updateText.getColor();
         String font = updateText.getColor();
 
@@ -84,17 +82,18 @@ public class UpdateWidgetController {
         if(roomText == null){
 
             // room has no textID
-            Text text = textRepository.save(Text.builder().text(payload)
+            Text text = textRepository.save(Text.builder().text(textPayload)
                             .background(color).font(font).build());
 
             roomRepository.updateResource(text.getTextid(),
                     room.getFirst().getRoom().getRoom_id());
 
-            textRepository.updateResource(payload, color, font, text.getTextid());
+            textRepository.updateResource(textPayload, color, font, text.getTextid());
 
         } else{
 
-            textRepository.updateResource(payload, color, font, roomText.getTextid());
+            textRepository.updateResource(textPayload, color, font,
+                    roomText.getTextid());
 
         }
 
@@ -102,6 +101,13 @@ public class UpdateWidgetController {
 
 
         List<UserRoom> membersOfRoom = userRoomRepository.findMembersOfRoom(room_code);
+
+        Map<String,String> payload = new HashMap<>();
+        payload.put("text", textPayload);
+        payload.put("color", color);
+        payload.put("font", font);
+
+        log.debug(color);
 
         fcmSendDataLoad.SendNotif(membersOfRoom, user_name, payload);
 
