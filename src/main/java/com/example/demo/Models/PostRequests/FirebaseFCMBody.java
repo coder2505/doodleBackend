@@ -11,7 +11,8 @@ import java.util.Map;
 //        "data": {
 //        "text": "...",
 //        "color": "...",
-//        "font": "..."
+//        "font": "...",
+//        "size": "..."
 //        }
 //      }
 //   }

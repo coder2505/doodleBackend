@@ -20,6 +20,10 @@ public class Text {
     String background;
     String font;
 
+    @Column(nullable = false, length = 2)
+    @Builder.Default
+    String size = "M";
+
     @OneToOne(mappedBy = "text")
     @ToString.Exclude
     @EqualsAndHashCode.Exclude

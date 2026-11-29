@@ -64,7 +64,10 @@ public class UpdateWidgetController {
 
         String textPayload = updateText.getPayload();
         String color = updateText.getColor();
-        String font = updateText.getColor();
+        String font = updateText.getFont();
+        String size = (updateText.getSize() == null || updateText.getSize().isBlank())
+                ? "M"
+                : updateText.getSize();
 
         List<UserRoom> room =
                 userRoomRepository.findRoomIDByUserId(UUID.fromString(userId));
@@ -83,16 +86,16 @@ public class UpdateWidgetController {
 
             // room has no textID
             Text text = textRepository.save(Text.builder().text(textPayload)
-                            .background(color).font(font).build());
+                            .background(color).font(font).size(size).build());
 
             roomRepository.updateResource(text.getTextid(),
                     room.getFirst().getRoom().getRoom_id());
 
-            textRepository.updateResource(textPayload, color, font, text.getTextid());
+            textRepository.updateResource(textPayload, color, font, size, text.getTextid());
 
         } else{
 
-            textRepository.updateResource(textPayload, color, font,
+            textRepository.updateResource(textPayload, color, font, size,
                     roomText.getTextid());
 
         }
@@ -106,6 +109,7 @@ public class UpdateWidgetController {
         payload.put("text", textPayload);
         payload.put("color", color);
         payload.put("font", font);
+        payload.put("size", size);
 
         log.debug(color);
 

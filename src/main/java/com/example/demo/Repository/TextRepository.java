@@ -18,12 +18,14 @@ public interface TextRepository extends JpaRepository<Text, Integer> {
     @Modifying
     @Query(value = "UPDATE text_table set text = :text, " +
             "background = :background, " +
-            "font = :font " +
+            "font = :font, " +
+            "size = :size " +
             "where textid = :textid",
             nativeQuery = true)
     void updateResource(@Param("text") String text,
                         @Param("background") String background,
                         @Param("font") String font,
+                        @Param("size") String size,
                         @Param("textid") int textid);
 
     //@formatter:on
