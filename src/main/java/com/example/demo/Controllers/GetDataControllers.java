@@ -1,10 +1,18 @@
 package com.example.demo.Controllers;
+
+import com.example.demo.Models.Room;
+import com.example.demo.Models.Text;
 import com.example.demo.Models.UserRoom;
+import com.example.demo.Models.UserRoomKey;
 import com.example.demo.Repository.UserRepository;
 import com.example.demo.Repository.UserRoomRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestAttribute;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.ArrayList;
@@ -27,50 +35,57 @@ public class GetDataControllers {
     }
 
     @GetMapping("/roomDetails")
-    public List<Map<String, String>> getRoomDetails(@RequestAttribute("user_id") String user_id){
+    public List<Map<String, String>> getRoomDetails(@RequestAttribute("user_id") String user_id) {
+        List<UserRoom> rooms = userRoomRepository.findRoomIDByUserId(UUID.fromString(user_id));
 
-
-        List<UserRoom> room =
-                userRoomRepository.findRoomIDByUserId(UUID.fromString(user_id));
-
-        if(room.isEmpty()){
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND,"user not " +
-                    "in a room");
+        if (rooms.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "user not in a room");
         }
 
         List<Map<String, String>> result = new ArrayList<>();
-
-        for(UserRoom ur : room){
+        for (UserRoom ur : rooms) {
+            Room room = ur.getRoom();
             Map<String, String> map = new HashMap<>();
-            map.put("roomCode", ur.getRoom().getRoom_id().toString());
-            map.put("roomName", ur.getRoom().getRoom_name());
+            map.put("roomCode", room.getRoom_id().toString());
+            map.put("roomName", room.getRoom_name());
+
+            Text roomText = room.getText();
+            if (roomText != null) {
+                if (roomText.getText() != null) map.put("text", roomText.getText());
+                if (roomText.getBackground() != null) map.put("color", roomText.getBackground());
+                if (roomText.getFont() != null) map.put("font", roomText.getFont());
+                if (roomText.getSize() != null) map.put("size", roomText.getSize());
+            }
             result.add(map);
         }
 
         return result;
-
     }
-
 
     @GetMapping("/roomMembers")
-    public List<String> getMembers(@RequestAttribute("user_id") String user_id) {
+    public List<String> getMembers(
+            @RequestAttribute("user_id") String user_id,
+            @RequestParam(required = false) Long roomCode
+    ) {
+        UUID userUuid = UUID.fromString(user_id);
+        Long resolvedRoomCode;
 
-
-        List<UserRoom> room =
-                userRoomRepository.findRoomIDByUserId(UUID.fromString(user_id));
-
-        if(room.isEmpty()){
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND,"user not " +
-                    "in a room");
+        if (roomCode != null) {
+            userRoomRepository.findByUserRoomKey(new UserRoomKey(userUuid, roomCode))
+                    .orElseThrow(() -> new ResponseStatusException(
+                            HttpStatus.FORBIDDEN,
+                            "user is not a member of room " + roomCode
+                    ));
+            resolvedRoomCode = roomCode;
+        } else {
+            List<UserRoom> rooms = userRoomRepository.findRoomIDByUserId(userUuid);
+            if (rooms.isEmpty()) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "user not in a room");
+            }
+            resolvedRoomCode = rooms.getFirst().getRoom().getRoom_id();
         }
 
-        Long roomCode = room.getFirst().getRoom().getRoom_id();
-
-        log.debug("room code"+ roomCode);
-
-        return userRepository.memberNames(roomCode);
-
+        log.debug("room code" + resolvedRoomCode);
+        return userRepository.memberNames(resolvedRoomCode);
     }
-
-
 }

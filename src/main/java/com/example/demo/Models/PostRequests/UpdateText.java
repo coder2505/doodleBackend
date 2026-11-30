@@ -9,5 +9,6 @@ public class UpdateText {
     String color;
     String font;
     String size;
+    Long roomCode;
 
 }
