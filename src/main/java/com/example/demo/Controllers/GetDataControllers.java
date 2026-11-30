@@ -7,6 +7,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -26,7 +27,7 @@ public class GetDataControllers {
     }
 
     @GetMapping("/roomDetails")
-    public Map<String, String> getRoomDetails(@RequestAttribute("user_id") String user_id){
+    public List<Map<String, String>> getRoomDetails(@RequestAttribute("user_id") String user_id){
 
 
         List<UserRoom> room =
@@ -37,14 +38,16 @@ public class GetDataControllers {
                     "in a room");
         }
 
-        Long roomCode = room.getFirst().getRoom().getRoom_id();
-        String roomName = room.getFirst().getRoom().getRoom_name();
+        List<Map<String, String>> result = new ArrayList<>();
 
-        Map<String, String> map = new HashMap<>();
-        map.put("roomCode", roomCode.toString());
-        map.put("roomName", roomName);
+        for(UserRoom ur : room){
+            Map<String, String> map = new HashMap<>();
+            map.put("roomCode", ur.getRoom().getRoom_id().toString());
+            map.put("roomName", ur.getRoom().getRoom_name());
+            result.add(map);
+        }
 
-        return map;
+        return result;
 
     }
 
