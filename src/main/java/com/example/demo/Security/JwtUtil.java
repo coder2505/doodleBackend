@@ -59,12 +59,39 @@ public class JwtUtil {
 
     }
 
-    public static SecretKey getSigningKey() {
-        byte[] array =
-                Decoders.BASE64.decode(Dotenv.load()
-                        .get("SIGNING_KEY"));
-        return Keys.hmacShaKeyFor(array);
+    private record CachedKey(String raw, SecretKey key) {}
 
+    private static volatile CachedKey cachedKey;
+
+    public static SecretKey getSigningKey() {
+        String rawKey = resolveSigningKey();
+        CachedKey current = cachedKey;
+        if (current != null && current.raw().equals(rawKey)) {
+            return current.key();
+        }
+        byte[] array = Decoders.BASE64.decode(rawKey);
+        SecretKey key = Keys.hmacShaKeyFor(array);
+        cachedKey = new CachedKey(rawKey, key);
+        return key;
+    }
+
+    private static String resolveSigningKey() {
+        String key = System.getenv("SIGNING_KEY");
+        if (key == null || key.isBlank()) {
+            key = System.getProperty("SIGNING_KEY");
+        }
+        if (key == null || key.isBlank()) {
+            key = Dotenv.configure()
+                    .ignoreIfMissing()
+                    .load()
+                    .get("SIGNING_KEY");
+        }
+        if (key == null || key.isBlank()) {
+            throw new IllegalStateException(
+                    "SIGNING_KEY is not configured in environment variables, system properties, or .env"
+            );
+        }
+        return key;
     }
 
 }
