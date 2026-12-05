@@ -28,6 +28,9 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       DEF_PSW: ${DEF_PSW}
       SIGNING_KEY: ${SIGNING_KEY}
+      SUPABASE_URL: ${SUPABASE_URL}
+      SUPABASE_SECRET_KEY: ${SUPABASE_SECRET_KEY}
+      SUPABASE_BUCKET_NAME: ${SUPABASE_BUCKET_NAME}
     depends_on:
       postgres:
         condition: service_healthy

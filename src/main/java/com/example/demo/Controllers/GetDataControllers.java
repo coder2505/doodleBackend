@@ -1,7 +1,7 @@
 package com.example.demo.Controllers;
 
+import com.example.demo.Models.Payload;
 import com.example.demo.Models.Room;
-import com.example.demo.Models.Text;
 import com.example.demo.Models.UserRoom;
 import com.example.demo.Models.UserRoomKey;
 import com.example.demo.Repository.UserRepository;
@@ -49,16 +49,19 @@ public class GetDataControllers {
             map.put("roomCode", room.getRoom_id().toString());
             map.put("roomName", room.getRoom_name());
 
-            Text roomText = room.getText();
-            if (roomText != null) {
-                if (roomText.getText() != null) map.put("text", roomText.getText());
-                if (roomText.getBackground() != null) map.put("color", roomText.getBackground());
-                if (roomText.getFont() != null) map.put("font", roomText.getFont());
-                if (roomText.getSize() != null) map.put("size", roomText.getSize());
+            Payload roomPayload = room.getPayload();
+            if (roomPayload != null) {
+                if (roomPayload.getBackgroundColor() != null) {
+                    map.put("backgroundColor", roomPayload.getBackgroundColor());
+                }
+                if (roomPayload.getBitmapHash() != null) {
+                    map.put("bitmapHash", roomPayload.getBitmapHash());
+                }
             }
             result.add(map);
         }
 
+        log.info("GET /get/roomDetails user={} rooms={}", user_id, result.size());
         return result;
     }
 
