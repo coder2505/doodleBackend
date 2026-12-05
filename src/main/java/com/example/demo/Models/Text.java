@@ -11,18 +11,15 @@ import lombok.*;
 @Table(name = "text_table")
 public class Text {
 
-
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE)
     int textid;
 
-    String text;
     String background;
-    String font;
 
-    @Column(nullable = false, length = 2)
+    @Column(nullable = false, columnDefinition = "TEXT")
     @Builder.Default
-    String size = "M";
+    String elements = "[]";
 
     @OneToOne(mappedBy = "text")
     @ToString.Exclude

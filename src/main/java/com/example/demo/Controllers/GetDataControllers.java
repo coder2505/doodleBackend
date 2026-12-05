@@ -51,10 +51,8 @@ public class GetDataControllers {
 
             Text roomText = room.getText();
             if (roomText != null) {
-                if (roomText.getText() != null) map.put("text", roomText.getText());
-                if (roomText.getBackground() != null) map.put("color", roomText.getBackground());
-                if (roomText.getFont() != null) map.put("font", roomText.getFont());
-                if (roomText.getSize() != null) map.put("size", roomText.getSize());
+                if (roomText.getBackground() != null) map.put("backgroundColor", roomText.getBackground());
+                if (roomText.getElements() != null) map.put("elementsJson", roomText.getElements());
             }
             result.add(map);
         }

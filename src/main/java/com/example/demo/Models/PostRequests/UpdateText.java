@@ -5,10 +5,8 @@ import lombok.Data;
 @Data
 public class UpdateText {
 
-    String payload;
-    String color;
-    String font;
-    String size;
+    String backgroundColor;
+    String elementsJson;
     Long roomCode;
 
 }

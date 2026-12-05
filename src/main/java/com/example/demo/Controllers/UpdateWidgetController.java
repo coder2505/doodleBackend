@@ -53,7 +53,7 @@ public class UpdateWidgetController {
     }
 
     @GetMapping("/getText")
-    public String getWidgetText(
+    public Map<String, String> getWidgetText(
             @RequestAttribute("user_id") String userId,
             @RequestParam(required = false) Long roomCode
     ) {
@@ -65,10 +65,21 @@ public class UpdateWidgetController {
                 ));
 
         Text text = room.getText();
-        if (text == null || text.getText() == null) {
-            return "";
-        }
-        return text.getText();
+        Map<String, String> response = new HashMap<>();
+        response.put("roomCode", room.getRoom_id().toString());
+        response.put(
+                "backgroundColor",
+                (text != null && text.getBackground() != null && !text.getBackground().isBlank())
+                        ? text.getBackground()
+                        : "#FFFFFF"
+        );
+        response.put(
+                "elementsJson",
+                (text != null && text.getElements() != null && !text.getElements().isBlank())
+                        ? text.getElements()
+                        : "[]"
+        );
+        return response;
     }
 
     @PostMapping("/text")
@@ -77,12 +88,12 @@ public class UpdateWidgetController {
             @RequestAttribute("user_id") String userId
     ) throws IOException {
         UUID userUuid = UUID.fromString(userId);
-        String textPayload = updateText.getPayload();
-        String color = updateText.getColor();
-        String font = updateText.getFont();
-        String size = (updateText.getSize() == null || updateText.getSize().isBlank())
-                ? "M"
-                : updateText.getSize();
+        String backgroundColor = (updateText.getBackgroundColor() == null || updateText.getBackgroundColor().isBlank())
+                ? "#FFFFFF"
+                : updateText.getBackgroundColor();
+        String elementsJson = (updateText.getElementsJson() == null || updateText.getElementsJson().isBlank())
+                ? "[]"
+                : updateText.getElementsJson();
 
         Long roomCode = resolveRoomCode(userUuid, updateText.getRoomCode());
 
@@ -96,27 +107,28 @@ public class UpdateWidgetController {
         Text roomText = room.getText();
         if (roomText == null) {
             Text text = textRepository.save(Text.builder()
-                    .text(textPayload)
-                    .background(color)
-                    .font(font)
-                    .size(size)
+                    .background(backgroundColor)
+                    .elements(elementsJson)
                     .build());
             roomRepository.updateResource(text.getTextid(), roomCode);
         } else {
-            textRepository.updateResource(textPayload, color, font, size, roomText.getTextid());
+            textRepository.updateResource(backgroundColor, elementsJson, roomText.getTextid());
         }
 
-        List<UserRoom> membersOfRoom = userRoomRepository.findMembersOfRoom(roomCode);
+        List<UserRoom> recipients = userRoomRepository.findMembersOfRoom(roomCode).stream()
+                .filter(member -> member.getUserRoomKey() != null
+                        && !userUuid.equals(member.getUserRoomKey().getUser_id())
+                        && member.getUser() != null
+                        && member.getUser().getFcm_token() != null
+                        && !member.getUser().getFcm_token().isBlank())
+                .toList();
 
-        Map<String, String> payload = new HashMap<>();
-        payload.put("roomCode", roomCode.toString());
-        payload.put("text", textPayload);
-        payload.put("color", color);
-        payload.put("font", font);
-        payload.put("size", size);
-
-        log.debug(color);
-        fcmSendDataLoad.SendNotif(membersOfRoom, userName, payload);
+        if (!recipients.isEmpty()) {
+            Map<String, String> payload = new HashMap<>();
+            payload.put("roomCode", roomCode.toString());
+            payload.put("updated", "true");
+            fcmSendDataLoad.SendNotif(recipients, userName, payload);
+        }
     }
 
     private Long resolveRoomCode(UUID userId, Long requestedRoomCode) {
