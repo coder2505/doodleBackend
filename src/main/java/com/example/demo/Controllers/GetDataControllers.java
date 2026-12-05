@@ -2,7 +2,6 @@ package com.example.demo.Controllers;
 
 import com.example.demo.Models.Payload;
 import com.example.demo.Models.Room;
-import com.example.demo.Models.Text;
 import com.example.demo.Models.UserRoom;
 import com.example.demo.Models.UserRoomKey;
 import com.example.demo.Repository.UserRepository;
@@ -51,7 +50,6 @@ public class GetDataControllers {
             map.put("roomName", room.getRoom_name());
 
             Payload roomPayload = room.getPayload();
-            Text roomText = room.getText();
             if (roomPayload != null) {
                 if (roomPayload.getBackgroundColor() != null) {
                     map.put("backgroundColor", roomPayload.getBackgroundColor());
@@ -59,9 +57,6 @@ public class GetDataControllers {
                 if (roomPayload.getBitmapHash() != null) {
                     map.put("bitmapHash", roomPayload.getBitmapHash());
                 }
-            } else if (roomText != null) {
-                if (roomText.getBackground() != null) map.put("backgroundColor", roomText.getBackground());
-                if (roomText.getElements() != null) map.put("elementsJson", roomText.getElements());
             }
             result.add(map);
         }
