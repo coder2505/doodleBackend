@@ -40,8 +40,7 @@ public class FCMSendDataLoad {
                     ).build();
 
             try {
-
-                webClient.webClient().post()
+                var resp = webClient.webClient().post()
                         .uri("/messages:send")
                         .header("Authorization", "Bearer " + fcmToken)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -49,11 +48,9 @@ public class FCMSendDataLoad {
                         .retrieve()
                         .toBodilessEntity()
                         .block();
-
+                log.info("FCM sent to user={} status={}", r.getUser().getUser_name(), resp != null ? resp.getStatusCode() : "null");
             } catch (WebClientResponseException e) {
-                System.err.println("FCM Status: " + e.getStatusCode());
-                System.err.println(
-                        "FCM Response Body: " + e.getResponseBodyAsString());
+                log.error("FCM failed user={} status={} body={}", r.getUser().getUser_name(), e.getStatusCode(), e.getResponseBodyAsString());
                 throw e;
             }
 

@@ -22,4 +22,11 @@ public interface RoomRepository extends JpaRepository<Room, Long> {
     void updateResource(@Param("textid") int textid,
                         @Param("roomId") Long roomId);
 
+    @Transactional
+    @Modifying
+    @Query(value = "UPDATE room set payload_id = :payloadId where room_id = :roomId",
+            nativeQuery = true)
+    void updatePayload(@Param("payloadId") int payloadId,
+                       @Param("roomId") Long roomId);
+
 }

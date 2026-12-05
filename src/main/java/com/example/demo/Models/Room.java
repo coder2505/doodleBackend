@@ -23,4 +23,8 @@ public class Room {
     @OneToOne(cascade = CascadeType.ALL)
     @JoinColumn(name = "textid", referencedColumnName = "textid")
     private Text text;
+
+    @OneToOne(cascade = CascadeType.ALL)
+    @JoinColumn(name = "payload_id", referencedColumnName = "payload_id")
+    private Payload payload;
 }
