@@ -19,10 +19,16 @@ public class FCMSendDataLoad {
 
     private final WebClientConfig webClient;
     private final FCMTokenService fcmTokenService;
+    private final UserRepository userRepository;
 
-    public FCMSendDataLoad(WebClientConfig webClient, FCMTokenService fcmTokenService) {
+    public FCMSendDataLoad(
+            WebClientConfig webClient,
+            FCMTokenService fcmTokenService,
+            UserRepository userRepository
+    ) {
         this.webClient = webClient;
         this.fcmTokenService = fcmTokenService;
+        this.userRepository = userRepository;
     }
 
     public void SendNotif(List<UserRoom> membersOfRoom, String userName,
@@ -50,8 +56,12 @@ public class FCMSendDataLoad {
                         .block();
                 log.info("FCM sent to user={} status={}", r.getUser().getUser_name(), resp != null ? resp.getStatusCode() : "null");
             } catch (WebClientResponseException e) {
-                log.error("FCM failed user={} status={} body={}", r.getUser().getUser_name(), e.getStatusCode(), e.getResponseBodyAsString());
-                throw e;
+                String responseBody = e.getResponseBodyAsString();
+                log.error("FCM failed user={} status={} body={}", r.getUser().getUser_name(), e.getStatusCode(), responseBody);
+                if (e.getStatusCode().value() == 404 || responseBody.contains("UNREGISTERED")) {
+                    userRepository.updateFcmToken(r.getUser().getUser_id(), null);
+                    log.info("Cleared unregistered FCM token for user={}", r.getUser().getUser_name());
+                }
             }
 
         }
