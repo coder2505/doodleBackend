@@ -14,10 +14,7 @@ public class DemoApplication {
 		SpringApplication.run(DemoApplication.class, args);
 	}
 
-	/**
-	 * Loads entries declared in a local .env file into JVM system properties
-	 * without overriding existing system properties or OS environment variables.
-	 */
+
 	public static void loadDotenvIfPresent() {
 		Dotenv dotenv = Dotenv.configure()
 				.ignoreIfMissing()
