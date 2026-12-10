@@ -23,6 +23,10 @@ public class Payload {
     @Column(name = "bitmap_hash")
     private String bitmapHash;
 
+    @Column(name = "updated_by_user", nullable = false)
+    @Builder.Default
+    private String updatedByUser = "user123";
+
     @OneToOne(mappedBy = "payload")
     @ToString.Exclude
     @EqualsAndHashCode.Exclude

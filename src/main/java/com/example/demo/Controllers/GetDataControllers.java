@@ -57,6 +57,9 @@ public class GetDataControllers {
                 if (roomPayload.getBitmapHash() != null) {
                     map.put("bitmapHash", roomPayload.getBitmapHash());
                 }
+                if (roomPayload.getUpdatedByUser() != null && !roomPayload.getUpdatedByUser().isBlank()) {
+                    map.put("updatedByUser", roomPayload.getUpdatedByUser());
+                }
             }
             result.add(map);
         }

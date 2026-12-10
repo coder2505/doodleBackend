@@ -13,9 +13,10 @@ public interface PayloadRepository extends JpaRepository<Payload, Integer> {
 
     @Transactional
     @Modifying
-    @Query(value = "UPDATE payload SET background_color = :backgroundColor, bitmap_hash = :bitmapHash WHERE payload_id = :payloadId",
+    @Query(value = "UPDATE payload SET background_color = :backgroundColor, bitmap_hash = :bitmapHash, updated_by_user = :updatedByUser WHERE payload_id = :payloadId",
             nativeQuery = true)
     void updatePayload(@Param("backgroundColor") String backgroundColor,
                        @Param("bitmapHash") String bitmapHash,
+                       @Param("updatedByUser") String updatedByUser,
                        @Param("payloadId") int payloadId);
 }

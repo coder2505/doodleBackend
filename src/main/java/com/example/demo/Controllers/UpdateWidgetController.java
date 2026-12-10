@@ -77,13 +77,18 @@ public class UpdateWidgetController {
         String bitmapHash = (roomPayload != null && roomPayload.getBitmapHash() != null)
                 ? roomPayload.getBitmapHash()
                 : "";
+        String updatedByUser = (roomPayload != null && roomPayload.getUpdatedByUser() != null && !roomPayload.getUpdatedByUser().isBlank())
+                ? roomPayload.getUpdatedByUser()
+                : "user123";
 
         Map<String, String> response = new HashMap<>();
         response.put("roomCode", room.getRoom_id().toString());
         response.put("roomName", room.getRoom_name());
         response.put("backgroundColor", backgroundColor);
         response.put("bitmapHash", bitmapHash);
-        log.info("GET /widget/getText roomCode={} backgroundColor={} bitmapHash={}", room.getRoom_id(), backgroundColor, bitmapHash);
+        response.put("updatedByUser", updatedByUser);
+        log.info("GET /widget/getText roomCode={} backgroundColor={} bitmapHash={} updatedByUser={}",
+                room.getRoom_id(), backgroundColor, bitmapHash, updatedByUser);
         return response;
     }
 
@@ -123,14 +128,17 @@ public class UpdateWidgetController {
 
         supabaseStorageService.uploadRoomPng(room.getRoom_name(), newBitmapHash, oldBitmapHash, pngBytes);
 
+        String updatedByUser = (userName != null && !userName.isBlank()) ? userName : "user123";
+
         if (existingPayload == null) {
             Payload saved = payloadRepository.save(Payload.builder()
                     .backgroundColor(backgroundColor)
                     .bitmapHash(newBitmapHash)
+                    .updatedByUser(updatedByUser)
                     .build());
             roomRepository.updatePayload(saved.getPayloadId(), roomCode);
         } else {
-            payloadRepository.updatePayload(backgroundColor, newBitmapHash, existingPayload.getPayloadId());
+            payloadRepository.updatePayload(backgroundColor, newBitmapHash, updatedByUser, existingPayload.getPayloadId());
         }
 
         List<UserRoom> recipients = userRoomRepository.findMembersOfRoom(roomCode).stream()
@@ -142,12 +150,14 @@ public class UpdateWidgetController {
                 .toList();
 
         if (!recipients.isEmpty()) {
-            log.info("Sending FCM doodle update roomCode={} recipients={} hash={}", roomCode, recipients.size(), newBitmapHash);
+            log.info("Sending FCM doodle update roomCode={} recipients={} hash={} updatedByUser={}",
+                    roomCode, recipients.size(), newBitmapHash, updatedByUser);
             Map<String, String> fcmPayload = new HashMap<>();
             fcmPayload.put("roomCode", roomCode.toString());
             fcmPayload.put("updated", "true");
             fcmPayload.put("backgroundColor", backgroundColor);
             fcmPayload.put("bitmapHash", newBitmapHash);
+            fcmPayload.put("updatedByUser", updatedByUser);
             fcmSendDataLoad.SendNotif(recipients, userName, fcmPayload);
         } else {
             log.info("No other FCM recipients found for roomCode={}", roomCode);
@@ -157,6 +167,7 @@ public class UpdateWidgetController {
         response.put("roomCode", roomCode.toString());
         response.put("backgroundColor", backgroundColor);
         response.put("bitmapHash", newBitmapHash);
+        response.put("updatedByUser", updatedByUser);
         return response;
     }
 
