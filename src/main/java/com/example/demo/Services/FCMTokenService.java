@@ -20,6 +20,8 @@ public class FCMTokenService {
 
     private final String secretsConfigPath;
     private final String classpathConfigFile;
+    private final Object credentialsLock = new Object();
+    private GoogleCredentials cachedCredentials;
 
     @Autowired
     public FCMTokenService(
@@ -34,13 +36,20 @@ public class FCMTokenService {
     }
 
     public String getAccessToken() throws IOException {
-        try (InputStream serviceAccount = FirebaseConfig.openConfigStream(secretsConfigPath, classpathConfigFile)) {
-            GoogleCredentials credentials = GoogleCredentials.fromStream(serviceAccount)
-                    .createScoped(Collections.singleton(FCM_SCOPE));
+        synchronized (credentialsLock) {
+            if (cachedCredentials == null) {
+                try (InputStream serviceAccount = FirebaseConfig.openConfigStream(secretsConfigPath, classpathConfigFile)) {
+                    cachedCredentials = GoogleCredentials.fromStream(serviceAccount)
+                            .createScoped(Collections.singleton(FCM_SCOPE));
+                }
+            }
 
-            credentials.refreshIfExpired();
+            cachedCredentials.refreshIfExpired();
 
-            AccessToken token = credentials.getAccessToken();
+            AccessToken token = cachedCredentials.getAccessToken();
+            if (token == null) {
+                throw new IOException("Failed to obtain Firebase access token");
+            }
 
             return token.getTokenValue();
         }

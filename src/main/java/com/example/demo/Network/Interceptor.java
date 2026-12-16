@@ -1,6 +1,7 @@
 package com.example.demo.Network;
 
 import com.example.demo.Security.JwtUtil;
+import io.jsonwebtoken.Claims;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
@@ -23,20 +24,16 @@ public class Interceptor implements HandlerInterceptor {
         String header = request.getHeader("Authorization");
 
         if (header == null || !header.startsWith("Bearer ")) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "auth header Should start with bearer");
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Missing or invalid Authorization header");
         }
 
-        String token = header.substring(7);
-
-        if (!JwtUtil.isTokenValid(token)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "ACCESS" +
-                    " TOKEN HAS EXPIRED");
+        String token = header.substring(7).trim();
+        Claims claims = JwtUtil.parseValidClaimsOrNull(token);
+        if (claims == null || claims.getSubject() == null || claims.getSubject().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Access token is invalid or expired");
         }
 
-        String user_id = JwtUtil.getClaims(token)
-                .getSubject();
-
-        request.setAttribute("user_id", user_id);
+        request.setAttribute("user_id", claims.getSubject());
 
         return true;
 

@@ -4,6 +4,7 @@ import com.example.demo.Models.PostRequests.RefreshReq;
 import com.example.demo.Models.User;
 import com.example.demo.Repository.UserRepository;
 import com.example.demo.Security.JwtUtil;
+import io.jsonwebtoken.Claims;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -25,22 +26,24 @@ public class LoginController {
     }
 
     @PostMapping("/refresh")
-    public ResponseEntity<Map<String, String>> refresh(@RequestBody RefreshReq refreshReq) {
+    public ResponseEntity<Map<String, String>> refresh(@RequestBody(required = false) RefreshReq refreshReq) {
 
-        String token = refreshReq.getRefreshToken();
-
-        if (!JwtUtil.isTokenValid(token)) {
-
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Request Token not valid"
-            );
-
+        String token = refreshReq != null ? refreshReq.getRefreshToken() : null;
+        Claims claims = JwtUtil.parseValidClaimsOrNull(token);
+        if (claims == null || claims.getSubject() == null || claims.getSubject().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Refresh token is invalid or expired");
         }
 
-        String user_id = JwtUtil.getClaims(token).getSubject();
+        final UUID userUuid;
+        try {
+            userUuid = UUID.fromString(claims.getSubject());
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Refresh token subject is invalid");
+        }
+
         String access =
                 JwtUtil.generateToken(User.builder()
-                        .user_id(UUID.fromString(user_id)).build());
+                        .user_id(userUuid).build());
 
 
         return ResponseEntity.status(HttpStatus.CREATED)

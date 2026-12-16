@@ -6,12 +6,14 @@ import com.example.demo.Models.UserRoom;
 import com.example.demo.Services.FCMTokenService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.MediaType;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Repository;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 
-import java.io.IOException;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @Slf4j
 @Repository
@@ -31,17 +33,34 @@ public class FCMSendDataLoad {
         this.userRepository = userRepository;
     }
 
+    @Async("fcmTaskExecutor")
     public void SendNotif(List<UserRoom> membersOfRoom, String userName,
-                          Map<String, String> payload) throws IOException {
+                          Map<String, String> payload) {
+        if (membersOfRoom == null || membersOfRoom.isEmpty()) {
+            return;
+        }
 
-        String fcmToken = fcmTokenService.getAccessToken();
+        final String fcmToken;
+        try {
+            fcmToken = fcmTokenService.getAccessToken();
+        } catch (Exception e) {
+            log.error("Failed to fetch Firebase access token for async FCM dispatch", e);
+            return;
+        }
 
+        Set<String> seenTokens = new HashSet<>();
         for (UserRoom r : membersOfRoom) {
+            if (r == null || r.getUser() == null) {
+                continue;
+            }
+            String deviceToken = r.getUser().getFcm_token();
+            if (deviceToken == null || deviceToken.isBlank() || !seenTokens.add(deviceToken)) {
+                continue;
+            }
 
             FirebaseFCMBody body =
                     FirebaseFCMBody.builder().message(
-                            FirebaseFCMBody.Message.builder().token(r.getUser()
-                                            .getFcm_token()).
+                            FirebaseFCMBody.Message.builder().token(deviceToken).
                                     data(payload).build()
                     ).build();
 
@@ -53,23 +72,26 @@ public class FCMSendDataLoad {
                         .bodyValue(body)
                         .retrieve()
                         .toBodilessEntity()
+                        .timeout(WebClientConfig.RESPONSE_TIMEOUT)
                         .block();
                 log.info("FCM sent to user={} status={}", r.getUser().getUser_name(), resp != null ? resp.getStatusCode() : "null");
             } catch (WebClientResponseException e) {
                 String responseBody = e.getResponseBodyAsString();
                 log.error("FCM failed user={} status={} body={}", r.getUser().getUser_name(), e.getStatusCode(), responseBody);
                 if (e.getStatusCode().value() == 404 || responseBody.contains("UNREGISTERED")) {
-                    userRepository.updateFcmToken(r.getUser().getUser_id(), null);
-                    log.info("Cleared unregistered FCM token for user={}", r.getUser().getUser_name());
+                    membersOfRoom.stream()
+                            .filter(m -> m != null && m.getUser() != null && deviceToken.equals(m.getUser().getFcm_token()))
+                            .forEach(m -> {
+                                userRepository.updateFcmToken(m.getUser().getUser_id(), null);
+                                log.info("Cleared unregistered FCM token for user={}", m.getUser().getUser_name());
+                            });
                 }
+            } catch (Exception e) {
+                log.error("FCM error user={}", r.getUser().getUser_name(), e);
             }
-
         }
 
-
         log.debug(membersOfRoom.toString());
-
-
     }
 
 }

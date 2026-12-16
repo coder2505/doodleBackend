@@ -1,5 +1,6 @@
 package com.example.demo.Services;
 
+import com.example.demo.Configurations.WebClientConfig;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -27,7 +28,7 @@ public class SupabaseStorageService {
             @Value("${supabase.secret:}") String supabaseSecret,
             @Value("${supabase.bucket:doodleStickersPublic}") String bucketName
     ) {
-        this.storageClient = WebClient.builder().build();
+        this.storageClient = WebClientConfig.timeoutWebClientBuilder().build();
         this.supabaseUrl = supabaseUrl == null ? "" : supabaseUrl.trim().replaceAll("/+$", "");
         this.supabaseSecret = supabaseSecret == null ? "" : supabaseSecret.trim();
         this.bucketName = (bucketName == null || bucketName.isBlank()) ? "doodleStickersPublic" : bucketName.trim();
@@ -54,10 +55,17 @@ public class SupabaseStorageService {
                     .bodyValue(pngBytes)
                     .retrieve()
                     .toBodilessEntity()
+                    .timeout(WebClientConfig.RESPONSE_TIMEOUT)
                     .block();
             log.info("Supabase upload succeeded status={} url={}", response != null ? response.getStatusCode() : "null", uploadUrl);
         } catch (WebClientResponseException e) {
             log.error("Supabase upload failed status={} body={}", e.getStatusCode(), e.getResponseBodyAsString());
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_GATEWAY,
+                    "Failed to upload doodle image to storage"
+            );
+        } catch (Exception e) {
+            log.error("Supabase upload error url={}", uploadUrl, e);
             throw new ResponseStatusException(
                     HttpStatus.BAD_GATEWAY,
                     "Failed to upload doodle image to storage"
@@ -78,10 +86,13 @@ public class SupabaseStorageService {
                     .header("apikey", supabaseSecret)
                     .retrieve()
                     .toBodilessEntity()
+                    .timeout(WebClientConfig.RESPONSE_TIMEOUT)
                     .block();
             log.info("Supabase old file deleted status={} url={}", response != null ? response.getStatusCode() : "null", deleteUrl);
         } catch (WebClientResponseException e) {
             log.warn("Failed to remove previous doodle object {} status={} body={}", deleteUrl, e.getStatusCode(), e.getResponseBodyAsString());
+        } catch (Exception e) {
+            log.warn("Error removing previous doodle object {}", deleteUrl, e);
         }
     }
 

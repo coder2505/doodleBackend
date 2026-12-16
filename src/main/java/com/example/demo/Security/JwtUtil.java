@@ -3,6 +3,7 @@ package com.example.demo.Security;
 import com.example.demo.Models.User;
 import io.github.cdimascio.dotenv.Dotenv;
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
@@ -48,15 +49,27 @@ public class JwtUtil {
 
     }
 
-    public static boolean isTokenValid(String token) {
-        return !isExpired(token);
+    /**
+     * Parses and verifies a JWT, returning its claims or {@code null} when missing, expired, or invalid.
+     */
+    public static Claims parseValidClaimsOrNull(String token) {
+        if (token == null || token.isBlank()) {
+            return null;
+        }
+        try {
+            Claims claims = getClaims(token);
+            Date expiration = claims.getExpiration();
+            if (expiration == null || expiration.before(new Date())) {
+                return null;
+            }
+            return claims;
+        } catch (JwtException | IllegalArgumentException e) {
+            return null;
+        }
     }
 
-    private static boolean isExpired(String token) {
-
-        return getClaims(token).getExpiration()
-                .before(new Date());
-
+    public static boolean isTokenValid(String token) {
+        return parseValidClaimsOrNull(token) != null;
     }
 
     private record CachedKey(String raw, SecretKey key) {}

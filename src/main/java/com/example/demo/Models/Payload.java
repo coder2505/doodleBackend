@@ -23,7 +23,7 @@ public class Payload {
     @Column(name = "bitmap_hash")
     private String bitmapHash;
 
-    @Column(name = "updated_by_user", nullable = false)
+    @Column(name = "updated_by_user", nullable = false, columnDefinition = "varchar(255) not null default 'user123'")
     @Builder.Default
     private String updatedByUser = "user123";
 
