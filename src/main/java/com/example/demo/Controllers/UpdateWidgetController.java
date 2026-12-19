@@ -5,10 +5,10 @@ import com.example.demo.Models.Room;
 import com.example.demo.Models.UserRoom;
 import com.example.demo.Models.UserRoomKey;
 import com.example.demo.Repository.FCMSendDataLoad;
-import com.example.demo.Repository.PayloadRepository;
 import com.example.demo.Repository.RoomRepository;
 import com.example.demo.Repository.UserRepository;
 import com.example.demo.Repository.UserRoomRepository;
+import com.example.demo.Services.DoodleHistoryService;
 import com.example.demo.Services.SupabaseStorageService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -39,7 +39,7 @@ public class UpdateWidgetController {
     private final FCMSendDataLoad fcmSendDataLoad;
     private final UserRepository userRepository;
     private final RoomRepository roomRepository;
-    private final PayloadRepository payloadRepository;
+    private final DoodleHistoryService doodleHistoryService;
     private final SupabaseStorageService supabaseStorageService;
 
     public UpdateWidgetController(
@@ -47,14 +47,14 @@ public class UpdateWidgetController {
             FCMSendDataLoad fcmSendDataLoad,
             UserRepository userRepository,
             RoomRepository roomRepository,
-            PayloadRepository payloadRepository,
+            DoodleHistoryService doodleHistoryService,
             SupabaseStorageService supabaseStorageService
     ) {
         this.userRoomRepository = userRoomRepository;
         this.fcmSendDataLoad = fcmSendDataLoad;
         this.userRepository = userRepository;
         this.roomRepository = roomRepository;
-        this.payloadRepository = payloadRepository;
+        this.doodleHistoryService = doodleHistoryService;
         this.supabaseStorageService = supabaseStorageService;
     }
 
@@ -121,24 +121,19 @@ public class UpdateWidgetController {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "roomId does not exist"));
 
         String newBitmapHash = buildBitmapFileName(pngBytes, userName);
-        Payload existingPayload = room.getPayload();
-        String oldBitmapHash = existingPayload != null ? existingPayload.getBitmapHash() : null;
-        log.info("POST /widget/doodle roomCode={} roomName={} sender={} bytes={} oldHash={} newHash={}",
-                roomCode, room.getRoom_name(), userName, pngBytes.length, oldBitmapHash, newBitmapHash);
+        log.info("POST /widget/doodle roomCode={} roomName={} sender={} bytes={} newHash={}",
+                roomCode, room.getRoom_name(), userName, pngBytes.length, newBitmapHash);
 
-        supabaseStorageService.uploadRoomPng(room.getRoom_name(), newBitmapHash, oldBitmapHash, pngBytes);
+        supabaseStorageService.uploadRoomPng(room.getRoom_name(), newBitmapHash, pngBytes);
 
         String updatedByUser = (userName != null && !userName.isBlank()) ? userName : "user123";
 
-        if (existingPayload == null) {
-            Payload saved = payloadRepository.save(Payload.builder()
-                    .backgroundColor(backgroundColor)
-                    .bitmapHash(newBitmapHash)
-                    .updatedByUser(updatedByUser)
-                    .build());
-            roomRepository.updatePayload(saved.getPayloadId(), roomCode);
-        } else {
-            payloadRepository.updatePayload(backgroundColor, newBitmapHash, updatedByUser, existingPayload.getPayloadId());
+        List<String> expiredFiles;
+        try {
+            expiredFiles = doodleHistoryService.saveDoodle(roomCode, backgroundColor, newBitmapHash, updatedByUser);
+        } catch (RuntimeException e) {
+            supabaseStorageService.deleteRoomPngQuietly(room.getRoom_name(), newBitmapHash);
+            throw e;
         }
 
         List<UserRoom> recipients = userRoomRepository.findMembersOfRoom(roomCode).stream()
@@ -162,6 +157,8 @@ public class UpdateWidgetController {
         } else {
             log.info("No other FCM recipients found for roomCode={}", roomCode);
         }
+
+        expiredFiles.forEach(file -> supabaseStorageService.deleteRoomPngQuietly(room.getRoom_name(), file));
 
         Map<String, String> response = new HashMap<>();
         response.put("roomCode", roomCode.toString());
@@ -198,7 +195,9 @@ public class UpdateWidgetController {
         if (sanitizedSender.length() > 32) {
             sanitizedSender = sanitizedSender.substring(0, 32);
         }
-        return hashPrefix + "_" + sanitizedSender + ".png";
+        // Saving the same drawing twice must give two files: history entries are deleted one by one.
+        String uniqueId = UUID.randomUUID().toString().substring(0, 8);
+        return hashPrefix + "_" + uniqueId + "_" + sanitizedSender + ".png";
     }
 
     private String sha256Prefix(byte[] bytes) {

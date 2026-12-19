@@ -2,13 +2,17 @@ package com.example.demo.Models;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.OnDelete;
+import org.hibernate.annotations.OnDeleteAction;
+
+import java.time.Instant;
 
 @Entity
 @AllArgsConstructor
 @NoArgsConstructor
 @Data
 @Builder
-@Table(name = "payload")
+@Table(name = "payload", indexes = @Index(name = "idx_payload_room", columnList = "room_id, payload_id"))
 public class Payload {
 
     @Id
@@ -27,7 +31,12 @@ public class Payload {
     @Builder.Default
     private String updatedByUser = "user123";
 
-    @OneToOne(mappedBy = "payload")
+    @Column(name = "created_at")
+    private Instant createdAt;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "room_id")
+    @OnDelete(action = OnDeleteAction.CASCADE)
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
     private Room room;

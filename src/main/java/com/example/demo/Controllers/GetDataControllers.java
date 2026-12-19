@@ -1,11 +1,13 @@
 package com.example.demo.Controllers;
 
+import com.example.demo.Models.PastDoodleResponse;
 import com.example.demo.Models.Payload;
 import com.example.demo.Models.Room;
 import com.example.demo.Models.UserRoom;
 import com.example.demo.Models.UserRoomKey;
 import com.example.demo.Repository.UserRepository;
 import com.example.demo.Repository.UserRoomRepository;
+import com.example.demo.Services.DoodleHistoryService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -28,10 +30,16 @@ public class GetDataControllers {
 
     private final UserRepository userRepository;
     private final UserRoomRepository userRoomRepository;
+    private final DoodleHistoryService doodleHistoryService;
 
-    public GetDataControllers(UserRepository userRepository, UserRoomRepository userRoomRepository) {
+    public GetDataControllers(
+            UserRepository userRepository,
+            UserRoomRepository userRoomRepository,
+            DoodleHistoryService doodleHistoryService
+    ) {
         this.userRepository = userRepository;
         this.userRoomRepository = userRoomRepository;
+        this.doodleHistoryService = doodleHistoryService;
     }
 
     @GetMapping("/roomDetails")
@@ -73,25 +81,37 @@ public class GetDataControllers {
             @RequestAttribute("user_id") String user_id,
             @RequestParam(required = false) Long roomCode
     ) {
-        UUID userUuid = UUID.fromString(user_id);
-        Long resolvedRoomCode;
+        Long resolvedRoomCode = resolveRoomCode(UUID.fromString(user_id), roomCode);
 
+        log.debug("room code" + resolvedRoomCode);
+        return userRepository.memberNames(resolvedRoomCode);
+    }
+
+    @GetMapping("/pastDoodles")
+    public List<PastDoodleResponse> getPastDoodles(
+            @RequestAttribute("user_id") String user_id,
+            @RequestParam(required = false) Long roomCode
+    ) {
+        Long resolvedRoomCode = resolveRoomCode(UUID.fromString(user_id), roomCode);
+
+        return doodleHistoryService.getPastDoodles(resolvedRoomCode).stream()
+                .map(PastDoodleResponse::from)
+                .toList();
+    }
+
+    private Long resolveRoomCode(UUID userId, Long roomCode) {
         if (roomCode != null) {
-            userRoomRepository.findByUserRoomKey(new UserRoomKey(userUuid, roomCode))
+            userRoomRepository.findByUserRoomKey(new UserRoomKey(userId, roomCode))
                     .orElseThrow(() -> new ResponseStatusException(
                             HttpStatus.FORBIDDEN,
                             "user is not a member of room " + roomCode
                     ));
-            resolvedRoomCode = roomCode;
-        } else {
-            List<UserRoom> rooms = userRoomRepository.findRoomIDByUserId(userUuid);
-            if (rooms.isEmpty()) {
-                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "user not in a room");
-            }
-            resolvedRoomCode = rooms.getFirst().getRoom().getRoom_id();
+            return roomCode;
         }
-
-        log.debug("room code" + resolvedRoomCode);
-        return userRepository.memberNames(resolvedRoomCode);
+        List<UserRoom> rooms = userRoomRepository.findRoomIDByUserId(userId);
+        if (rooms.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "user not in a room");
+        }
+        return rooms.getFirst().getRoom().getRoom_id();
     }
 }

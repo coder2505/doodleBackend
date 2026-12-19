@@ -35,7 +35,7 @@ public class SupabaseStorageService {
         log.info("SupabaseStorageService initialized bucket={} urlConfigured={}", this.bucketName, !this.supabaseUrl.isBlank());
     }
 
-    public void uploadRoomPng(String roomName, String newFileName, String oldFileName, byte[] pngBytes) {
+    public void uploadRoomPng(String roomName, String newFileName, byte[] pngBytes) {
         if (supabaseUrl.isBlank() || supabaseSecret.isBlank()) {
             throw new ResponseStatusException(
                     HttpStatus.INTERNAL_SERVER_ERROR,
@@ -71,13 +71,9 @@ public class SupabaseStorageService {
                     "Failed to upload doodle image to storage"
             );
         }
-
-        if (oldFileName != null && !oldFileName.isBlank() && !oldFileName.equals(newFileName)) {
-            deleteObjectQuietly(roomName, oldFileName);
-        }
     }
 
-    private void deleteObjectQuietly(String roomName, String fileName) {
+    public void deleteRoomPngQuietly(String roomName, String fileName) {
         String deleteUrl = buildObjectUrl(roomName, fileName);
         try {
             var response = storageClient.delete()
